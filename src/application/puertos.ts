@@ -6,6 +6,7 @@
 import type { Campana } from '@/domain/catalogo/campana';
 import type { Categoria } from '@/domain/catalogo/categoria';
 import type { Disponibilidad, Producto } from '@/domain/catalogo/producto';
+import type { BaseRecomendacion } from '@/domain/catalogo/recomendacion';
 import type { Revista } from '@/domain/catalogo/revista';
 import type { Configuracion } from '@/domain/configuracion';
 import type { EstadoPedido, } from '@/domain/pedidos/estados';
@@ -59,12 +60,26 @@ export interface FiltroProductos {
   revistaIdsActivas?: string[];
 }
 
-export type OrdenProductos = 'recientes' | 'nombre' | 'tv';
+/**
+ * destacados: lo pedible y con foto primero, alternando revistas (ver domain/catalogo/recomendacion.ts).
+ * recientes: lo último que se cargó. nombre: A-Z. tv: orden del televisor.
+ */
+export type OrdenProductos = 'destacados' | 'recientes' | 'nombre' | 'tv';
+
+/** Cuántos productos hay por revista, por categoría y por disponibilidad (para los filtros). */
+export type CampoFaceta = 'revistaId' | 'categoriaIds' | 'disponibilidad';
 
 export interface ResumenProducto { id: string; codigo: string; nombre: string; pagina: number | null; fotos: number; visibleTienda: boolean }
 
 export interface ProductoRepositorio {
   buscar(filtro: FiltroProductos, pagina: number, porPagina: number, orden?: OrdenProductos): Promise<Pagina<Producto>>;
+  /** Cantidad de productos que cumplen el filtro, agrupados por un campo. */
+  contarPor(filtro: FiltroProductos, campo: CampoFaceta): Promise<Record<string, number>>;
+  /**
+   * Productos parecidos a uno, del más afín al menos afín y luego el resto del catálogo
+   * (reglas en domain/catalogo/recomendacion.ts). Respeta los filtros de visibilidad de `filtro`.
+   */
+  recomendados(base: BaseRecomendacion, filtro: FiltroProductos, pagina: number, porPagina: number): Promise<Pagina<Producto>>;
   porId(id: string): Promise<Producto | null>;
   porSlug(slug: string): Promise<Producto | null>;
   porIds(ids: string[]): Promise<Producto[]>;

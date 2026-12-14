@@ -50,6 +50,8 @@ const c = {
     return { negocio: x.negocio, eslogan: x.eslogan, whatsapp: x.whatsapp, encabezadoPedido: x.encabezadoPedido, infoEntrega: x.infoEntrega, mediosPago: x.mediosPago };
   }, ['tienda-config'], opciones),
   buscar: unstable_cache(async (f: FiltroTienda, _v: string) => casos().tienda.buscar(f), ['tienda-buscar'], opciones),
+  facetas: unstable_cache(async (f: FiltroTienda, _v: string) => casos().tienda.facetas(f), ['tienda-facetas'], opciones),
+  recomendados: unstable_cache(async (slug: string, pagina: number, _v: string) => casos().tienda.recomendados(slug, pagina), ['tienda-recomendados'], opciones),
   producto: unstable_cache(async (slug: string, _v: string) => casos().tienda.producto(slug), ['tienda-producto'], opciones),
   playlistTV: unstable_cache(async (urlTienda: string, _v: string) => casos().tv.playlist(urlTienda), ['tv-playlist'], opciones),
   versionTV: unstable_cache(async (_v: string) => casos().tv.version(), ['tv-version'], opciones),
@@ -60,6 +62,8 @@ export const tiendaCache = {
   categorias: async () => c.categorias(await vigencia()),
   configuracion: async () => c.configuracion(await vigencia()),
   buscar: async (f: FiltroTienda) => c.buscar(f, await vigencia()),
+  facetas: async (f: FiltroTienda) => c.facetas({ ...f, pagina: undefined, orden: undefined }, await vigencia()),
+  recomendados: async (slug: string, pagina: number) => c.recomendados(slug, pagina, await vigencia()),
   producto: async (slug: string) => c.producto(slug, await vigencia()),
   playlistTV: async (urlTienda: string) => c.playlistTV(urlTienda, await vigencia()),
   versionTV: async () => c.versionTV(await vigencia()),
