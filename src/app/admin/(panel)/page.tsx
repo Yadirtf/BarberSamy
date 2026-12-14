@@ -10,9 +10,11 @@ import { casos } from '@/servidor/contenedor';
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const { d } = casos();
-  const [config, productos, revistas] = await Promise.all([
+  const [config, productos, enTienda, enTV, revistas] = await Promise.all([
     d.configuracion.obtener(),
     d.productos.buscar({}, 1, 1),
+    d.productos.buscar({ soloVisiblesTienda: true }, 1, 1),
+    d.productos.buscar({ soloVisiblesTV: true }, 1, 1),
     d.revistas.listar(),
   ]);
   const numero = numeroWhatsapp(config.whatsapp);
@@ -22,12 +24,48 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     cliente: { nombre: 'Prueba desde el panel' },
   });
 
+  const hora = Number(new Intl.DateTimeFormat('es-CO', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Bogota' }).format(new Date()));
+  const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+
   return (
     <div className="pila">
-      <h1>Inicio</h1>
       {error === 'permiso' && <p className="aviso aviso-error">Esa sección es solo para administradores.</p>}
 
-      <section className={numero ? 'tarjeta pila' : 'aviso aviso-error pila'}>
+      <section className="bienvenida" data-guia="bienvenida">
+        <img className="bienvenida-marco" src="/marca/monograma-oscuro.svg" alt="" />
+        <p className="sobretitulo sobretitulo-oro">{config.negocio}</p>
+        <h1>{saludo}, <em>qué gusto verte</em></h1>
+        <p>Desde aquí manejas lo que ven tus clientes en la tienda virtual y en el televisor del local. ¿Qué quieres hacer hoy?</p>
+        <div className="fila">
+          <a className="btn btn-oro" href="/" target="_blank" rel="noopener">Ver mi tienda ↗</a>
+          <a className="btn btn-contorno-claro" href="/tv" target="_blank" rel="noopener">Ver el televisor ↗</a>
+        </div>
+      </section>
+
+      <div className="tareas" data-guia="tareas">
+        <Link className="tarea" href="/admin/productos">
+          <span className="tarea-icono" aria-hidden="true">🛍</span>
+          <b>Mostrar u ocultar productos</b>
+          <small>Elige qué se ve en la tienda y en el TV, uno por uno o todos a la vez.</small>
+        </Link>
+        <Link className="tarea" href="/admin/tv">
+          <span className="tarea-icono" aria-hidden="true">📺</span>
+          <b>Cambiar lo que sale en el TV</b>
+          <small>Orden de las revistas, mezclar al azar y tiempos.</small>
+        </Link>
+        <Link className="tarea" href="/admin/fotos">
+          <span className="tarea-icono" aria-hidden="true">📷</span>
+          <b>Poner fotos</b>
+          <small>Sube muchas fotos de una vez o recórtalas del catálogo.</small>
+        </Link>
+        <Link className="tarea" href="/admin/productos/nuevo">
+          <span className="tarea-icono" aria-hidden="true">＋</span>
+          <b>Agregar un producto</b>
+          <small>Para algo que llegó y no está en la lista.</small>
+        </Link>
+      </div>
+
+      <section className={numero ? 'tarjeta pila' : 'aviso aviso-error pila'} data-guia="whatsapp">
         <h2 style={{ margin: 0 }}>Pedidos por WhatsApp</h2>
         {numero ? (
           <>
@@ -51,7 +89,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       </section>
 
       <div className="indicadores">
-        <Link className="indicador" href="/admin/productos"><b>{productos.total}</b>Productos</Link>
+        <Link className="indicador" href="/admin/productos"><b>{productos.total.toLocaleString('es-CO')}</b>Productos</Link>
+        <Link className="indicador" href="/admin/productos"><b>{enTienda.total.toLocaleString('es-CO')}</b>Se ven en la tienda</Link>
+        <Link className="indicador" href="/admin/tv"><b>{enTV.total.toLocaleString('es-CO')}</b>Salen en el TV</Link>
         <Link className="indicador" href="/admin/revistas"><b>{revistas.length}</b>Revistas</Link>
       </div>
 

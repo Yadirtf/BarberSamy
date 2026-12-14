@@ -35,6 +35,8 @@ export function dependenciasEnMemoria(): Dependencias & { _t: { productos: Map<s
   const campanas = tabla<Campana>();
   const categorias = tabla<Categoria>();
   const productos = tabla<Producto>();
+  /** Marca del último cambio masivo de visibilidad (en Mongo vive dentro del documento). */
+  const lotes = new Map<string, string>();
   const pedidos = tabla<Pedido>();
   const usuarios = tabla<Usuario>();
   const contadores = new Map<string, number>();
@@ -89,7 +91,7 @@ export function dependenciasEnMemoria(): Dependencias & { _t: { productos: Map<s
       },
       async contarPor(f, campo) {
         const r: Record<string, number> = {};
-        for (const p of productos.todos().filter(filtrar(f))) {
+        for (const p of [...productos.m.values()].filter(filtrar(f))) {
           for (const v of campo === 'categoriaIds' ? p.categoriaIds : [p[campo]]) r[v] = (r[v] ?? 0) + 1;
         }
         return r;
@@ -109,11 +111,32 @@ export function dependenciasEnMemoria(): Dependencias & { _t: { productos: Map<s
         fotos: p.imagenes.filter((m) => m.tipo === 'imagen').length, visibleTienda: p.visibleTienda,
       })),
       existeSlug: async (s, ex) => productos.todos().some((p) => p.slug === s && p.id !== ex),
-      guardar: productos.guardar,
-      guardarVarios: async (ps) => { for (const p of ps) await productos.guardar(p); },
+      // Como replaceOne en Mongo: guardar el producto entero borra la marca del cambio masivo.
+      guardar: async (p) => { lotes.delete(`visibleTienda:${p.id}`); lotes.delete(`visibleTV:${p.id}`); await productos.guardar(p); },
+      guardarVarios: async (ps) => { for (const p of ps) { lotes.delete(`visibleTienda:${p.id}`); lotes.delete(`visibleTV:${p.id}`); await productos.guardar(p); } },
       eliminar: productos.eliminar,
       actualizarOrdenTV: async (ids) => { ids.forEach((id, i) => { const p = productos.m.get(id); if (p) p.ordenTV = i; }); },
       ocultar: async (ids) => { let n = 0; for (const id of ids) { const p = productos.m.get(id); if (p) { p.visibleTienda = false; p.visibleTV = false; n++; } } return n; },
+      cambiarVisibilidadMasiva: async (f, campo, valor, lote) => {
+        let n = 0;
+        for (const p of [...productos.m.values()].filter(filtrar(f))) {
+          if (p[campo] === valor) continue;
+          p[campo] = valor;
+          lotes.set(`${campo}:${p.id}`, lote);
+          n++;
+        }
+        return n;
+      },
+      deshacerLoteVisibilidad: async (campo, valor, lote) => {
+        let n = 0;
+        for (const p of productos.m.values()) {
+          if (lotes.get(`${campo}:${p.id}`) !== lote || p[campo] !== valor) continue;
+          p[campo] = !valor;
+          lotes.delete(`${campo}:${p.id}`);
+          n++;
+        }
+        return n;
+      },
       contarPorRevista: async (rid) => productos.todos().filter((p) => p.revistaId === rid).length,
       contarPorCategoria: async (cid) => productos.todos().filter((p) => p.categoriaIds.includes(cid)).length,
       contarPorCampana: async (cid) => productos.todos().filter((p) => p.campanaId === cid).length,

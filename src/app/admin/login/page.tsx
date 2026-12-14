@@ -17,17 +17,21 @@ async function sinUsuarios(): Promise<boolean> {
 export default async function Login() {
   const primerIngreso = await sinUsuarios();
   return (
-    <main className="contenedor" style={{ maxWidth: 420, paddingTop: '12vh' }}>
-      <h1>Panel de la tienda</h1>
-      {primerIngreso ? (
-        <div className="aviso">
-          <b>Aún no hay usuarios.</b> Crea el primer administrador en{' '}
-          <Link className="realce" href="/admin/instalar">Primer ingreso</Link>.
-        </div>
-      ) : (
-        <p className="suave">Entra con tu correo y contraseña.</p>
-      )}
-      <FormularioLogin />
-    </main>
+    <div className="admin acceso">
+      <main className="acceso-tarjeta">
+        <img src="/marca/monograma.svg" alt="" width={72} height={66} className="acceso-logo" />
+        <p className="sobretitulo">Barbería Samy</p>
+        <h1>Panel de la tienda</h1>
+        {primerIngreso ? (
+          <div className="aviso">
+            <b>Aún no hay usuarios.</b> Crea el primer administrador en{' '}
+            <Link className="realce" href="/admin/instalar">Primer ingreso</Link>.
+          </div>
+        ) : (
+          <p className="suave">Escribe tu correo y tu contraseña, y toca “Entrar”.</p>
+        )}
+        <FormularioLogin />
+      </main>
+    </div>
   );
 }

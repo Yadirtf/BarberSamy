@@ -15,6 +15,7 @@ import { abrirSesion, cerrarSesion, requerirSesion } from '@/servidor/sesion';
 import { headers } from 'next/headers';
 import type { ReporteImportacion } from '@/application/catalogo/importacion';
 import type { Media } from '@/domain/media';
+import { DISPONIBILIDADES, type Disponibilidad } from '@/domain/catalogo/producto';
 
 const ok = (mensaje: string): EstadoAccion => ({ ok: true, mensaje });
 const json = (fd: FormData, campo = 'datos') => JSON.parse(String(fd.get(campo) ?? '{}'));
@@ -114,6 +115,47 @@ export async function accionVisibilidad(fd: FormData) {
   await casos().productos.cambiarVisibilidad(texto(fd, 'id'), { [campo]: texto(fd, 'valor') === '1' });
   await invalidarCatalogo();
   revalidatePath('/admin/productos');
+}
+
+// ---------- Mostrar / ocultar en bloque ----------
+export type FiltroMasivo = { revistaId?: string; categoria?: string; disponibilidad?: string; texto?: string };
+export type ResultadoMasivo = { ok: true; cambiados: number; lote: string } | { ok: false; mensaje: string };
+
+/**
+ * Botones "Mostrar todos / Ocultar todos" (Productos y Televisor). Recibe el mismo filtro que
+ * la lista, para que lo que cambia sea exactamente lo que la dueña está viendo.
+ */
+export async function accionVisibilidadMasiva(filtro: FiltroMasivo, campo: 'visibleTienda' | 'visibleTV', valor: boolean): Promise<ResultadoMasivo> {
+  await requerirSesion();
+  try {
+    const c = casos();
+    let categoriaIds: string[] | undefined;
+    if (filtro.categoria) {
+      const categorias = await c.d.categorias.listar();
+      categoriaIds = [filtro.categoria, ...categorias.filter((x) => x.padreId === filtro.categoria).map((x) => x.id)];
+    }
+    const disp = DISPONIBILIDADES.includes(filtro.disponibilidad as Disponibilidad) ? (filtro.disponibilidad as Disponibilidad) : undefined;
+    const r = await c.productos.visibilidadMasiva({ revistaId: filtro.revistaId, categoriaIds, disponibilidad: disp, texto: filtro.texto }, campo, valor);
+    if (r.cambiados) await invalidarCatalogo();
+    revalidatePath('/admin/productos');
+    revalidatePath('/admin/tv');
+    return { ok: true, ...r };
+  } catch (e) {
+    return { ok: false, mensaje: errorAccion(e)?.mensaje ?? 'Error' };
+  }
+}
+
+export async function accionDeshacerMasivo(campo: 'visibleTienda' | 'visibleTV', valor: boolean, lote: string): Promise<ResultadoMasivo> {
+  await requerirSesion();
+  try {
+    const n = await casos().productos.deshacerVisibilidad(campo, valor, lote);
+    if (n) await invalidarCatalogo();
+    revalidatePath('/admin/productos');
+    revalidatePath('/admin/tv');
+    return { ok: true, cambiados: n, lote };
+  } catch (e) {
+    return { ok: false, mensaje: errorAccion(e)?.mensaje ?? 'Error' };
+  }
 }
 
 // ---------- Fotos por lotes y recorte del PDF ----------

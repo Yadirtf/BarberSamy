@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { casos, entorno } from '@/servidor/contenedor';
 import { FormularioRevista } from '@/ui/admin/FormularioRevista';
+import { Consejo } from '@/ui/admin/guia/Guia';
 
 export const metadata: Metadata = { title: 'Revistas' };
 
@@ -14,6 +15,7 @@ export default async function Revistas() {
   return (
     <div className="pila" style={{ maxWidth: 900 }}>
       <h1>Revistas</h1>
+      <Consejo>Toca el nombre de una revista para cambiar su campaña, color o logo. Toca el número de productos para verlos.</Consejo>
       <div className="tabla-envoltura">
         <table className="tabla">
           <thead><tr><th>Revista</th><th>Campaña vigente</th><th>Productos</th><th>Estado</th></tr></thead>

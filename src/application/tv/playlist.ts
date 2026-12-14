@@ -80,6 +80,7 @@ export function casosTV(d: D) {
         maxPorRevista: config.tv.maxPorRevista,
         modoLiviano: config.tv.modoLiviano,
         ajustePantalla: config.tv.ajustePantalla,
+        mezcla: config.tv.mezcla ?? 'orden',
       },
       revistas: salida,
     };
