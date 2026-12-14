@@ -44,6 +44,7 @@ export const AYUDA: Record<string, AyudaPantalla> = {
     resumen: 'Aquí están todos los productos de todas las revistas. Puedes buscarlos, decidir cuáles se ven en la tienda y en el televisor, y cambiarlos.',
     recorrido: [
       { donde: 'filtros', titulo: 'Buscar y filtrar', texto: 'Escribe el nombre o el código, o elige una revista o una categoría. Luego toca “Filtrar”. La lista de abajo muestra solo esos productos.' },
+      { donde: 'sin-foto', titulo: 'Productos sin foto', texto: 'Este botón muestra solo los productos que todavía no tienen foto cargada (el número dice cuántos faltan). Se combina con la revista o la búsqueda que tengas puestas. Tócalo otra vez para quitarlo.' },
       { donde: 'masivo', titulo: 'Mostrar u ocultar muchos a la vez', texto: 'Estos botones cambian TODOS los productos de la lista que estás viendo (según el filtro). Antes de cambiar te dice cuántos son y te pide confirmar. Si te equivocas, aparece “Deshacer”.' },
       { donde: 'tabla', titulo: 'Uno por uno', texto: 'En las columnas Tienda y TV, toca “Sí” o “No” para mostrar u ocultar un solo producto. Fucsia = se muestra. Blanco = oculto.' },
       { donde: 'nuevo', titulo: 'Agregar un producto', texto: 'Si un producto no está en la lista, créalo aquí.' },

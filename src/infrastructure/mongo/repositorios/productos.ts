@@ -39,6 +39,8 @@ function consulta(f: FiltroProductos): Filter<DocProducto> {
   if (f.disponibilidad) q.disponibilidad = f.disponibilidad;
   if (f.soloVisiblesTienda) q.visibleTienda = true;
   if (f.soloVisiblesTV) q.visibleTV = true;
+  if (f.foto === 'sin') q.imagenes = { $not: { $elemMatch: { tipo: 'imagen' } } };
+  else if (f.foto === 'con') q.imagenes = { $elemMatch: { tipo: 'imagen' } };
   if (f.texto) {
     const palabras = normalizarBusqueda(f.texto).split(/\s+/).filter(Boolean).slice(0, 6);
     if (palabras.length) q.$and = palabras.map((p) => ({ _busqueda: { $regex: escaparRegex(p) } }));

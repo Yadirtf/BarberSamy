@@ -50,6 +50,7 @@ export function dependenciasEnMemoria(): Dependencias & { _t: { productos: Map<s
     (!f.disponibilidad || p.disponibilidad === f.disponibilidad) &&
     (!f.soloVisiblesTienda || p.visibleTienda) &&
     (!f.soloVisiblesTV || p.visibleTV) &&
+    (!f.foto || (f.foto === 'con') === p.imagenes.some((m) => m.tipo === 'imagen')) &&
     (!f.texto || normalizarBusqueda(f.texto).split(/\s+/).every((w) => normalizarBusqueda(`${p.nombre} ${p.codigo} ${p.descripcion ?? ''}`).includes(w)));
 
   return {
