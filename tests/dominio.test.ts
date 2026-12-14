@@ -93,6 +93,8 @@ describe('número de WhatsApp de la tienda', () => {
     expect(numeroWhatsapp('0057 3001234567')).toBe('573001234567');
     expect(numeroWhatsapp('')).toBe('');
     expect(numeroWhatsapp('12345')).toBe('');
+    expect(numeroWhatsapp('6012345678')).toBe('6012345678');
+    expect(enlaceWhatsapp('', 'Hola')).toBe('https://wa.me/?text=Hola');
     expect(enlaceWhatsapp('3001234567', 'Hola & chao')).toBe('https://wa.me/573001234567?text=Hola%20%26%20chao');
     expect(enlaceWhatsapp('573001234567')).toBe('https://wa.me/573001234567');
   });

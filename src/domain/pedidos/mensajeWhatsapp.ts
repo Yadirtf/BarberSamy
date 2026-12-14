@@ -33,12 +33,17 @@ export function numeroWhatsapp(numero: string | null | undefined): string {
   let d = soloDigitos(numero ?? '');
   if (d.startsWith('00')) d = d.slice(2);
   if (d.length === 10 && d.startsWith('3')) d = `57${d}`;
-  return d.length >= 11 && d.length <= 15 ? d : '';
+  // Cualquier otro número con 8 a 15 dígitos se deja tal cual: mejor intentar abrir el
+  // chat que dejar al cliente sin WhatsApp.
+  return d.length >= 8 && d.length <= 15 ? d : '';
 }
 
-/** Enlace que abre el chat con ese número (app en el celular, WhatsApp Web/escritorio en PC). */
+/**
+ * Enlace que abre el chat con ese número (app en el celular, WhatsApp Web/escritorio en PC).
+ * Sin número usable abre WhatsApp con el mensaje escrito para que el cliente elija el chat.
+ */
 export function enlaceWhatsapp(numero: string, mensaje?: string): string {
-  const base = `https://wa.me/${numeroWhatsapp(numero) || soloDigitos(numero)}`;
+  const base = `https://wa.me/${numeroWhatsapp(numero)}`;
   return mensaje ? `${base}?text=${encodeURIComponent(mensaje)}` : base;
 }
 
