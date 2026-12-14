@@ -66,6 +66,20 @@ export function afinidad(base: BaseRecomendacion, c: Pick<Producto, 'categoriaId
   return AFINIDAD.resto;
 }
 
+/**
+ * Semilla que cambia una vez al día a la medianoche de Colombia (UTC-5): con ella el orden
+ * "destacados" y las fotos de las categorías se mezclan distinto cada 24 horas, pero durante
+ * el día se mantienen (la paginación no repite ni salta productos).
+ */
+export function semillaDelDia(fecha: Date): string {
+  return new Date(fecha.getTime() - 5 * 3600_000).toISOString().slice(0, 10);
+}
+
+/** Elige un elemento de la lista según la semilla (el mismo todo el día, otro al día siguiente). */
+export function elegirSegun<T>(items: T[], semilla: string): T | undefined {
+  return items.length ? items[hashTexto(semilla) % items.length] : undefined;
+}
+
 /** Hash corto y estable (FNV-1a) para mezclar sin aleatoriedad real: la misma página siempre trae lo mismo. */
 export function hashTexto(texto: string): number {
   let h = 0x811c9dc5;

@@ -72,7 +72,8 @@ export type CampoFaceta = 'revistaId' | 'categoriaIds' | 'disponibilidad';
 export interface ResumenProducto { id: string; codigo: string; nombre: string; pagina: number | null; fotos: number; visibleTienda: boolean }
 
 export interface ProductoRepositorio {
-  buscar(filtro: FiltroProductos, pagina: number, porPagina: number, orden?: OrdenProductos): Promise<Pagina<Producto>>;
+  /** `semilla` cambia la mezcla del orden "destacados" (la tienda usa la fecha del día). */
+  buscar(filtro: FiltroProductos, pagina: number, porPagina: number, orden?: OrdenProductos, semilla?: string): Promise<Pagina<Producto>>;
   /** Cantidad de productos que cumplen el filtro, agrupados por un campo. */
   contarPor(filtro: FiltroProductos, campo: CampoFaceta): Promise<Record<string, number>>;
   /**

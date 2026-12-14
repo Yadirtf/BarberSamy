@@ -79,11 +79,11 @@ export function dependenciasEnMemoria(): Dependencias & { _t: { productos: Map<s
       contarHijas: async (id) => categorias.todos().filter((c) => c.padreId === id).length,
     },
     productos: {
-      async buscar(f, pagina, porPagina, orden = 'recientes') {
+      async buscar(f, pagina, porPagina, orden = 'recientes', semilla = '') {
         const todos = productos.todos().filter(filtrar(f));
         if (orden === 'tv') todos.sort((a, b) => a.ordenTV - b.ordenTV);
         else if (orden === 'nombre') todos.sort((a, b) => a.nombre.localeCompare(b.nombre));
-        else if (orden === 'destacados') return pag(ordenarDestacados(todos), pagina, porPagina);
+        else if (orden === 'destacados') return pag(ordenarDestacados(todos, () => 0, (p) => hashTexto(p.id + semilla)), pagina, porPagina);
         else todos.sort((a, b) => +b.creadoEn - +a.creadoEn);
         return pag(todos, pagina, porPagina);
       },
