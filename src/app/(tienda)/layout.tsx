@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { tiendaCache } from '@/servidor/cache';
 import { BotonCarrito } from '@/ui/tienda/BotonCarrito';
 import { Buscador } from '@/ui/tienda/Buscador';
+import { enlaceWhatsapp } from '@/domain/pedidos/mensajeWhatsapp';
 
 /**
  * Las páginas de la tienda se arman en cada visita, pero los datos salen de la caché
@@ -30,7 +31,7 @@ export default async function LayoutTienda({ children }: { children: React.React
           <p><b className="realce">{config.negocio}</b> · {config.eslogan}</p>
           <p>Arma tu pedido y envíalo por WhatsApp. Te confirmamos precio y disponibilidad con el catálogo vigente.</p>
           {config.whatsapp && (
-            <p><a className="realce" href={`https://wa.me/${config.whatsapp}`} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a></p>
+            <p><a className="realce" href={enlaceWhatsapp(config.whatsapp)} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a></p>
           )}
         </div>
       </footer>

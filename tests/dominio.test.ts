@@ -84,3 +84,23 @@ describe('mensaje del carrito para WhatsApp', () => {
     expect(m.startsWith('Hola! Quiero hacer este pedido:')).toBe(true);
   });
 });
+
+describe('número de WhatsApp de la tienda', () => {
+  it('agrega el 57 a un celular colombiano guardado sin indicativo y limpia símbolos', async () => {
+    const { numeroWhatsapp, enlaceWhatsapp } = await import('@/domain/pedidos/mensajeWhatsapp');
+    expect(numeroWhatsapp('300 123 4567')).toBe('573001234567');
+    expect(numeroWhatsapp('+57 (300) 123-4567')).toBe('573001234567');
+    expect(numeroWhatsapp('0057 3001234567')).toBe('573001234567');
+    expect(numeroWhatsapp('')).toBe('');
+    expect(numeroWhatsapp('12345')).toBe('');
+    expect(enlaceWhatsapp('3001234567', 'Hola & chao')).toBe('https://wa.me/573001234567?text=Hola%20%26%20chao');
+    expect(enlaceWhatsapp('573001234567')).toBe('https://wa.me/573001234567');
+  });
+
+  it('la configuración guarda el número normalizado y rechaza uno incompleto', async () => {
+    const { datosConfiguracionSchema } = await import('@/domain/configuracion');
+    expect(datosConfiguracionSchema.parse({ negocio: 'Samy', whatsapp: '300 123 4567' }).whatsapp).toBe('573001234567');
+    expect(datosConfiguracionSchema.parse({ negocio: 'Samy', whatsapp: '' }).whatsapp).toBe('');
+    expect(datosConfiguracionSchema.safeParse({ negocio: 'Samy', whatsapp: '12345' }).success).toBe(false);
+  });
+});
