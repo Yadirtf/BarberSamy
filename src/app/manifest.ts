@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { NOMBRE_TIENDA } from './sitio';
 
 /** Permite "Agregar a la pantalla de inicio" la tienda en el celular. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Tienda Barbería Samy',
-    short_name: 'Tienda Samy',
+    name: NOMBRE_TIENDA,
+    short_name: 'Samy Belleza',
     start_url: '/',
     display: 'standalone',
     background_color: '#faf7f2',
