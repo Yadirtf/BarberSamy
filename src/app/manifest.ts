@@ -7,8 +7,12 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Tienda Samy',
     start_url: '/',
     display: 'standalone',
-    background_color: '#fff8f6',
-    theme_color: '#d81b60',
-    icons: [{ src: '/icono.svg', sizes: 'any', type: 'image/svg+xml' }],
+    background_color: '#faf7f2',
+    theme_color: '#141014',
+    icons: [
+      { src: '/marca/icono-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/marca/icono-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '/marca/logo.svg', sizes: 'any', type: 'image/svg+xml' },
+    ],
   };
 }

@@ -6,12 +6,15 @@ import type { Dependencias, FiltroProductos } from '@/application/puertos';
 import type { Campana } from '@/domain/catalogo/campana';
 import type { Categoria } from '@/domain/catalogo/categoria';
 import type { Producto } from '@/domain/catalogo/producto';
+import { afinidad, hashTexto, ordenarDestacados } from '@/domain/catalogo/recomendacion';
 import type { Revista } from '@/domain/catalogo/revista';
 import { CONFIGURACION_INICIAL, type Configuracion } from '@/domain/configuracion';
 import type { Pedido } from '@/domain/pedidos/pedido';
 import { normalizarBusqueda } from '@/domain/shared/texto';
 import type { Usuario } from '@/domain/usuarios/usuario';
 import { crearUrlsMedios } from '@/infrastructure/cloudinary/urls';
+
+const pag = <T>(t: T[], pagina: number, porPagina: number) => ({ items: t.slice((pagina - 1) * porPagina, pagina * porPagina), total: t.length, pagina, porPagina });
 
 function tabla<T extends { id: string }>() {
   const m = new Map<string, T>();
@@ -80,8 +83,20 @@ export function dependenciasEnMemoria(): Dependencias & { _t: { productos: Map<s
         const todos = productos.todos().filter(filtrar(f));
         if (orden === 'tv') todos.sort((a, b) => a.ordenTV - b.ordenTV);
         else if (orden === 'nombre') todos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+        else if (orden === 'destacados') return pag(ordenarDestacados(todos), pagina, porPagina);
         else todos.sort((a, b) => +b.creadoEn - +a.creadoEn);
-        return { items: todos.slice((pagina - 1) * porPagina, pagina * porPagina), total: todos.length, pagina, porPagina };
+        return pag(todos, pagina, porPagina);
+      },
+      async contarPor(f, campo) {
+        const r: Record<string, number> = {};
+        for (const p of productos.todos().filter(filtrar(f))) {
+          for (const v of campo === 'categoriaIds' ? p.categoriaIds : [p[campo]]) r[v] = (r[v] ?? 0) + 1;
+        }
+        return r;
+      },
+      async recomendados(base, f, pagina, porPagina) {
+        const todos = productos.todos().filter(filtrar(f)).filter((p) => p.id !== base.excluirId);
+        return pag(ordenarDestacados(todos, (p) => afinidad(base, p), (p) => hashTexto(p.id + base.semilla)), pagina, porPagina);
       },
       porId: productos.porId,
       porSlug: async (s) => productos.todos().find((p) => p.slug === s) ?? null,

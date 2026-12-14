@@ -1,7 +1,8 @@
-import type { Filter, Sort } from 'mongodb';
+import type { Document, Filter, Sort } from 'mongodb';
 import type { Producto } from '@/domain/catalogo/producto';
+import { AFINIDAD, type BaseRecomendacion } from '@/domain/catalogo/recomendacion';
 import { normalizarBusqueda } from '@/domain/shared/texto';
-import type { OrdenProductos, ProductoRepositorio } from '@/application/puertos';
+import type { FiltroProductos, OrdenProductos, ProductoRepositorio } from '@/application/puertos';
 import { COLECCIONES } from '../colecciones';
 import { aDoc, deDoc, type Doc, escaparRegex } from '../mapeo';
 import { coleccion, type ObtenerDb } from './base';
@@ -19,11 +20,58 @@ function aDocProducto(p: Producto): DocProducto {
 }
 const deDocProducto = (d: DocProducto | null) => deDoc<Producto>(d, EXTRAS);
 
-const ORDENES: Record<OrdenProductos, Sort> = {
+const ORDENES: Record<Exclude<OrdenProductos, 'destacados'>, Sort> = {
   recientes: { creadoEn: -1, _id: 1 },
   nombre: { nombre: 1, _id: 1 },
   tv: { ordenTV: 1, nombre: 1 },
 };
+
+function consulta(f: FiltroProductos): Filter<DocProducto> {
+  const q: Filter<DocProducto> = {};
+  if (f.revistaId) q.revistaId = f.revistaId;
+  else if (f.revistaIdsActivas) q.revistaId = { $in: f.revistaIdsActivas };
+  if (f.categoriaIds?.length) q.categoriaIds = { $in: f.categoriaIds };
+  if (f.disponibilidad) q.disponibilidad = f.disponibilidad;
+  if (f.soloVisiblesTienda) q.visibleTienda = true;
+  if (f.soloVisiblesTV) q.visibleTV = true;
+  if (f.texto) {
+    const palabras = normalizarBusqueda(f.texto).split(/\s+/).filter(Boolean).slice(0, 6);
+    if (palabras.length) q.$and = palabras.map((p) => ({ _busqueda: { $regex: escaparRegex(p) } }));
+  }
+  return q;
+}
+
+/**
+ * Orden "destacados" en Mongo, el mismo de `ordenarDestacados` del dominio:
+ * nivel (afinidad) ↓, agotados al final, con foto primero y luego el 1.º de cada revista,
+ * el 2.º de cada revista... ($setWindowFields numera dentro de cada revista).
+ * Dentro de cada revista van primero los del local y luego un orden mezclado y estable
+ * (hash del id + `semilla`), para que la misma página siempre traiga lo mismo.
+ */
+function etapasDestacados(nivel: Document | number, semilla: string): Document[] {
+  // $documentNumber exige una sola clave de orden: local primero (+1e10) y luego el hash (0..1e9).
+  const hash = { $abs: { $mod: [{ $toHashedIndexKey: { $concat: [{ $toString: '$_id' }, semilla] } }, 1_000_000_000] } };
+  return [
+    {
+      $addFields: {
+        _nivel: nivel,
+        _ago: { $cond: [{ $eq: ['$disponibilidad', 'agotado'] }, 1, 0] },
+        _foto: { $cond: [{ $gt: [{ $size: { $filter: { input: { $ifNull: ['$imagenes', []] }, cond: { $eq: ['$$this.tipo', 'imagen'] } } } }, 0] }, 1, 0] },
+        _mezcla: { $add: [{ $cond: [{ $eq: ['$disponibilidad', 'vitrina'] }, 0, 10_000_000_000] }, hash] },
+      },
+    },
+    {
+      $setWindowFields: {
+        partitionBy: { n: '$_nivel', a: '$_ago', f: '$_foto', r: '$revistaId' },
+        sortBy: { _mezcla: 1 },
+        output: { _rango: { $documentNumber: {} } },
+      },
+    },
+    { $sort: { _nivel: -1, _ago: 1, _foto: -1, _rango: 1, revistaId: 1, _id: 1 } },
+  ];
+}
+
+const SIN_EXTRAS = { $project: { _busqueda: 0, _nivel: 0, _ago: 0, _foto: 0, _mezcla: 0, _rango: 0 } };
 
 export function repositorioProductos(db: ObtenerDb): ProductoRepositorio {
   const col = coleccion<DocProducto>(db, COLECCIONES.productos);
@@ -31,23 +79,44 @@ export function repositorioProductos(db: ObtenerDb): ProductoRepositorio {
 
   return {
     async buscar(f, pagina, porPagina, orden = 'recientes') {
-      const q: Filter<DocProducto> = {};
-      if (f.revistaId) q.revistaId = f.revistaId;
-      else if (f.revistaIdsActivas) q.revistaId = { $in: f.revistaIdsActivas };
-      if (f.categoriaIds?.length) q.categoriaIds = { $in: f.categoriaIds };
-      if (f.disponibilidad) q.disponibilidad = f.disponibilidad;
-      if (f.soloVisiblesTienda) q.visibleTienda = true;
-      if (f.soloVisiblesTV) q.visibleTV = true;
-      if (f.texto) {
-        const palabras = normalizarBusqueda(f.texto).split(/\s+/).filter(Boolean).slice(0, 6);
-        if (palabras.length) q.$and = palabras.map((p) => ({ _busqueda: { $regex: escaparRegex(p) } }));
-      }
+      const q = consulta(f);
       const c = await col();
-      const [items, total] = await Promise.all([
-        c.find(q, { projection: { _busqueda: 0 } }).sort(ORDENES[orden]).skip((pagina - 1) * porPagina).limit(porPagina).toArray(),
+      const saltar = (pagina - 1) * porPagina;
+      const items =
+        orden === 'destacados'
+          ? c.aggregate<DocProducto>([{ $match: q }, ...etapasDestacados(0, ''), { $skip: saltar }, { $limit: porPagina }, SIN_EXTRAS], { allowDiskUse: true }).toArray()
+          : c.find(q, { projection: { _busqueda: 0 } }).sort(ORDENES[orden]).skip(saltar).limit(porPagina).toArray();
+      const [docs, total] = await Promise.all([items, c.countDocuments(q)]);
+      return { items: lista(docs as DocProducto[]), total, pagina, porPagina };
+    },
+    async contarPor(f, campo) {
+      const etapas: Document[] = [{ $match: consulta(f) }];
+      if (campo === 'categoriaIds') etapas.push({ $unwind: '$categoriaIds' });
+      etapas.push({ $group: { _id: `$${campo}`, n: { $sum: 1 } } });
+      const filas = await (await col()).aggregate<{ _id: string; n: number }>(etapas).toArray();
+      return Object.fromEntries(filas.filter((x) => x._id != null).map((x) => [String(x._id), x.n]));
+    },
+    async recomendados(base: BaseRecomendacion, f, pagina, porPagina) {
+      const q: Filter<DocProducto> = { ...consulta(f), _id: { $ne: base.excluirId } };
+      const enCats = (ids: string[]) => (ids.length ? { $gt: [{ $size: { $setIntersection: [{ $ifNull: ['$categoriaIds', []] }, ids] } }, 0] } : false);
+      const tipo = base.tipo ? { $eq: [{ $indexOfCP: ['$_busqueda', base.tipo] }, 0] } : false;
+      const nivel = {
+        $switch: {
+          branches: [
+            { case: { $and: [enCats(base.categoriaIds), tipo] }, then: AFINIDAD.tipoYSub },
+            { case: enCats(base.categoriaIds), then: AFINIDAD.sub },
+            { case: enCats(base.familiaIds), then: AFINIDAD.familia },
+            { case: tipo, then: AFINIDAD.tipo },
+          ],
+          default: AFINIDAD.resto,
+        },
+      };
+      const c = await col();
+      const [docs, total] = await Promise.all([
+        c.aggregate<DocProducto>([{ $match: q }, ...etapasDestacados(nivel, base.semilla), { $skip: (pagina - 1) * porPagina }, { $limit: porPagina }, SIN_EXTRAS], { allowDiskUse: true }).toArray(),
         c.countDocuments(q),
       ]);
-      return { items: lista(items as DocProducto[]), total, pagina, porPagina };
+      return { items: lista(docs), total, pagina, porPagina };
     },
     async porId(id) { return deDocProducto(await (await col()).findOne({ _id: id })); },
     async porSlug(slug) { return deDocProducto(await (await col()).findOne({ slug })); },
