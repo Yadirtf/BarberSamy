@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { OPEN_GRAPH_BASE } from '@/app/sitio';
 import { urlsPublicas } from '@/infrastructure/cloudinary/urls';
 import { tiendaCache } from '@/servidor/cache';
 import { BotonAgregar } from '@/ui/tienda/BotonAgregar';
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${p.nombre} · ${revista.nombre}`,
     description: descripcion,
-    openGraph: { title: p.nombre, description: descripcion, images: img ? [{ url: img, width: 1200 }] : undefined },
+    openGraph: { ...OPEN_GRAPH_BASE, title: p.nombre, description: descripcion, ...(img ? { images: [{ url: img, width: 1200, height: 1200, alt: p.nombre }] } : {}) },
   };
 }
 

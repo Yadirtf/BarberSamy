@@ -20,7 +20,7 @@ export default async function Login() {
     <div className="admin acceso">
       <main className="acceso-tarjeta">
         <img src="/marca/monograma.svg" alt="" width={72} height={66} className="acceso-logo" />
-        <p className="sobretitulo">Barbería Samy</p>
+        <p className="sobretitulo">Sala de Belleza Samy</p>
         <h1>Panel de la tienda</h1>
         {primerIngreso ? (
           <div className="aviso">

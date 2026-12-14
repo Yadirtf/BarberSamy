@@ -46,7 +46,7 @@ export interface AjustesTV {
 }
 
 export const CONFIGURACION_INICIAL: Configuracion = {
-  negocio: 'BARBERIA SAMY',
+  negocio: 'SALA DE BELLEZA SAMY',
   eslogan: 'Tu Barbero de Confianza',
   whatsapp: '',
   encabezadoPedido: 'Hola! Quiero hacer este pedido:',
