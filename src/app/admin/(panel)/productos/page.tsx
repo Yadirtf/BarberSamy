@@ -8,6 +8,8 @@ import { param } from '@/ui/admin/utilidades';
 import { Disponibilidad } from '@/ui/tienda/Disponibilidad';
 import { Paginacion } from '@/ui/tienda/Paginacion';
 import { accionVisibilidad } from '../../acciones';
+import { CambioMasivo } from '@/ui/admin/CambioMasivo';
+import { Consejo } from '@/ui/admin/guia/Guia';
 
 export const metadata: Metadata = { title: 'Productos' };
 const POR_PAGINA = 40;
@@ -29,6 +31,13 @@ export default async function Productos({ searchParams }: { searchParams: Promis
     filtro.pagina, POR_PAGINA, filtro.texto ? 'nombre' : 'recientes',
   );
   const nombreRevista = new Map(revistas.map((r) => [r.id, r.nombre]));
+  const disp = DISPONIBILIDADES.includes(filtro.disponibilidad!) ? filtro.disponibilidad : undefined;
+  const alcance = [
+    filtro.revistaId && `revista ${nombreRevista.get(filtro.revistaId) ?? ''}`,
+    filtro.categoria && `categoría ${categorias.find((c) => c.id === filtro.categoria)?.nombre ?? ''}`,
+    disp && ETIQUETA_DISPONIBILIDAD[disp].toLowerCase(),
+    filtro.texto && `búsqueda “${filtro.texto}”`,
+  ].filter(Boolean).join(' · ') || 'todo el catálogo (no hay filtro)';
   const qs = (p: number) => {
     const u = new URLSearchParams();
     if (filtro.revistaId) u.set('revista', filtro.revistaId);
@@ -41,13 +50,17 @@ export default async function Productos({ searchParams }: { searchParams: Promis
 
   return (
     <div className="pila">
-      <div className="fila entre">
-        <h1 style={{ margin: 0 }}>Productos <span className="suave pequeno">({res.total})</span></h1>
-        <Link href="/admin/productos/nuevo" className="btn btn-primario">+ Nuevo producto</Link>
-      </div>
+      <header className="encabezado-panel">
+        <div>
+          <h1>Productos <span className="cuenta-total">{res.total.toLocaleString('es-CO')}</span></h1>
+          <p className="bajada">Busca, muestra u oculta productos en la tienda y en el televisor.</p>
+        </div>
+        <Link href="/admin/productos/nuevo" className="btn btn-primario" data-guia="nuevo">+ Nuevo producto</Link>
+      </header>
       {param(sp, 'eliminado') && <p className="aviso aviso-ok">Producto eliminado.</p>}
+      <Consejo>Primero filtra (por ejemplo, elige una revista y toca “Filtrar”). Luego puedes cambiar uno por uno con “Sí / No”, o todos los de la lista con los botones de abajo.</Consejo>
 
-      <form className="tarjeta rejilla-2" method="get">
+      <form className="tarjeta rejilla-2" method="get" data-guia="filtros">
         <div className="campo"><label htmlFor="q">Buscar</label><input id="q" name="q" type="search" defaultValue={filtro.texto} placeholder="Nombre o código" /></div>
         <div className="campo">
           <label htmlFor="rev">Revista</label>
@@ -70,12 +83,19 @@ export default async function Productos({ searchParams }: { searchParams: Promis
             {DISPONIBILIDADES.map((x) => <option key={x} value={x}>{ETIQUETA_DISPONIBILIDAD[x]}</option>)}
           </select>
         </div>
-        <div className="fila"><button className="btn" type="submit">Filtrar</button><Link href="/admin/productos" className="btn btn-chico">Limpiar</Link></div>
+        <div className="fila"><button className="btn btn-oscuro" type="submit">Filtrar</button><Link href="/admin/productos" className="btn btn-chico">Limpiar</Link></div>
       </form>
 
-      <div className="tabla-envoltura">
+      <CambioMasivo
+        key={`${filtro.revistaId}|${filtro.categoria}|${disp}|${filtro.texto}`}
+        filtro={{ revistaId: filtro.revistaId, categoria: filtro.categoria, disponibilidad: disp, texto: filtro.texto }}
+        total={res.total}
+        alcance={alcance}
+      />
+
+      <div className="tabla-envoltura" data-guia="tabla">
         <table className="tabla">
-          <thead><tr><th></th><th>Producto</th><th>Revista</th><th>Disponibilidad</th><th>Tienda</th><th>TV</th></tr></thead>
+          <thead><tr><th></th><th>Producto</th><th>Revista</th><th>Disponibilidad</th><th>En tienda</th><th>En TV</th></tr></thead>
           <tbody>
             {res.items.map((p) => {
               const img = urlsPublicas.imagen(p.imagenes[0], 100) ?? urlsPublicas.posterVideo(p.video, 100);

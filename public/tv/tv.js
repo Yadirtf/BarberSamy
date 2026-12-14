@@ -560,22 +560,66 @@
   var pausado = false;
   var inicioPagina = ahora();
 
+  // Fisher-Yates: baraja una copia (cada vuelta sale distinta).
+  function barajar(arr) {
+    var c = arr.slice();
+    for (var i = c.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = c[i]; c[i] = c[j]; c[j] = t;
+    }
+    return c;
+  }
+
+  /**
+   * Modos de mezcla (panel → Televisor):
+   * orden | revistas (orden de revistas al azar) | productos (productos al azar dentro de su revista)
+   * intercalado (uno de cada revista por turno) | todo (todo mezclado, sin portadas).
+   */
   function armarCola() {
     if (PENDIENTE) { aplicarDatos(PENDIENTE); PENDIENTE = null; }
     cola = [];
+    var modo = AJ.mezcla || 'orden';
     var cadaN = AJ.mostrarMarcaCada || 0;
-    var n = 0;
+    var n = 0, i, j;
     if (cadaN > 0) cola.push({ tipo: 'marca' });
-    for (var i = 0; i < DATOS.revistas.length; i++) {
-      var r = DATOS.revistas[i];
-      var prods = elegirProductos(r);
+    function agregarProducto(p, r, k, total) {
+      if (cadaN > 0 && n > 0 && n % cadaN === 0) cola.push({ tipo: 'marca' });
+      cola.push({ tipo: 'producto', p: p, r: r, n: k, total: total });
+      n++;
+    }
+
+    var revistas = modo === 'revistas' ? barajar(DATOS.revistas) : DATOS.revistas.slice();
+    var grupos = [];
+    for (i = 0; i < revistas.length; i++) {
+      var prods = elegirProductos(revistas[i]);
       if (!prods.length) continue;
-      cola.push({ tipo: 'portada', r: r });
-      for (var j = 0; j < prods.length; j++) {
-        if (cadaN > 0 && n > 0 && n % cadaN === 0) cola.push({ tipo: 'marca' });
-        cola.push({ tipo: 'producto', p: prods[j], r: r, n: j + 1, total: prods.length });
-        n++;
+      if (modo === 'productos' || modo === 'intercalado') prods = barajar(prods);
+      grupos.push({ r: revistas[i], prods: prods });
+    }
+
+    if (modo === 'intercalado' || modo === 'todo') {
+      // Sin portadas: cada pantalla ya dice de qué revista es el producto.
+      var mezcla = [];
+      if (modo === 'todo') {
+        for (i = 0; i < grupos.length; i++) for (j = 0; j < grupos[i].prods.length; j++) mezcla.push({ p: grupos[i].prods[j], r: grupos[i].r });
+        mezcla = barajar(mezcla);
+      } else {
+        grupos = barajar(grupos);
+        var quedan = true;
+        for (j = 0; quedan; j++) {
+          quedan = false;
+          for (i = 0; i < grupos.length; i++) {
+            if (j < grupos[i].prods.length) { mezcla.push({ p: grupos[i].prods[j], r: grupos[i].r }); quedan = true; }
+          }
+        }
       }
+      for (i = 0; i < mezcla.length; i++) agregarProducto(mezcla[i].p, mezcla[i].r, i + 1, mezcla.length);
+      return;
+    }
+
+    for (i = 0; i < grupos.length; i++) {
+      cola.push({ tipo: 'portada', r: grupos[i].r });
+      for (j = 0; j < grupos[i].prods.length; j++) agregarProducto(grupos[i].prods[j], grupos[i].r, j + 1, grupos[i].prods.length);
     }
   }
 

@@ -69,6 +69,9 @@ export type OrdenProductos = 'destacados' | 'recientes' | 'nombre' | 'tv';
 /** Cuántos productos hay por revista, por categoría y por disponibilidad (para los filtros). */
 export type CampoFaceta = 'revistaId' | 'categoriaIds' | 'disponibilidad';
 
+/** Interruptores de visibilidad de un producto: son independientes entre sí. */
+export type CampoVisible = 'visibleTienda' | 'visibleTV';
+
 export interface ResumenProducto { id: string; codigo: string; nombre: string; pagina: number | null; fotos: number; visibleTienda: boolean }
 
 export interface ProductoRepositorio {
@@ -94,6 +97,13 @@ export interface ProductoRepositorio {
   eliminar(id: string): Promise<void>;
   actualizarOrdenTV(idsEnOrden: string[]): Promise<void>;
   ocultar(ids: string[]): Promise<number>;
+  /**
+   * Cambio masivo: pone `campo` = `valor` en los productos del filtro que aún no lo tenían y
+   * los marca con `lote`, para poder deshacer solo esos. Devuelve cuántos cambiaron.
+   */
+  cambiarVisibilidadMasiva(filtro: FiltroProductos, campo: CampoVisible, valor: boolean, lote: string): Promise<number>;
+  /** Deshace un lote: vuelve a `!valor` los productos marcados con él que nadie tocó después. */
+  deshacerLoteVisibilidad(campo: CampoVisible, valor: boolean, lote: string): Promise<number>;
   contarPorRevista(revistaId: string): Promise<number>;
   contarPorCategoria(categoriaId: string): Promise<number>;
   contarPorCampana(campanaId: string): Promise<number>;

@@ -4,6 +4,18 @@ import { z } from 'zod';
 /** Modo de animación del televisor. "auto" mide los cuadros por segundo y baja a liviano si hace falta. */
 export const MODOS_LIVIANO = ['auto', 'siempre', 'nunca'] as const;
 
+/**
+ * Cómo se arma cada vuelta del televisor. El TV vuelve a barajar en cada vuelta,
+ * así que con cualquier modo distinto de "orden" nunca se repite la misma secuencia.
+ * - orden: revistas y productos en el orden del panel (con portada de cada revista).
+ * - revistas: las revistas salen en distinto orden cada vuelta; sus productos, en orden.
+ * - productos: revistas en orden, pero sus productos barajados.
+ * - intercalado: un producto de cada revista por turno (Avon, Yanbal, Ésika, Avon...).
+ * - todo: todos los productos de todas las revistas mezclados al azar.
+ */
+export const MODOS_MEZCLA = ['orden', 'revistas', 'productos', 'intercalado', 'todo'] as const;
+export type ModoMezcla = (typeof MODOS_MEZCLA)[number];
+
 /** Configuración general del negocio. Es un único documento. */
 export interface Configuracion {
   negocio: string;
@@ -30,6 +42,7 @@ export interface AjustesTV {
   maxPorRevista: number;
   modoLiviano: (typeof MODOS_LIVIANO)[number];
   ajustePantalla: number;
+  mezcla: ModoMezcla;
 }
 
 export const CONFIGURACION_INICIAL: Configuracion = {
@@ -48,6 +61,7 @@ export const CONFIGURACION_INICIAL: Configuracion = {
     maxPorRevista: 12,
     modoLiviano: 'auto',
     ajustePantalla: 1,
+    mezcla: 'orden',
   },
 };
 
@@ -82,4 +96,5 @@ export const ajustesTVSchema = z.object({
   maxPorRevista: z.coerce.number().int().min(0).max(500),
   modoLiviano: z.enum(MODOS_LIVIANO),
   ajustePantalla: z.coerce.number().min(0.8).max(1),
+  mezcla: z.enum(MODOS_MEZCLA).default('orden'),
 });

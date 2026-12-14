@@ -17,6 +17,7 @@ export interface PlaylistTV {
     maxPorRevista: number;
     modoLiviano: 'auto' | 'siempre' | 'nunca';
     ajustePantalla: number;
+    mezcla: import('@/domain/configuracion').ModoMezcla;
   };
   revistas: RevistaTV[];
 }

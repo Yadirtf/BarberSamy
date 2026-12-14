@@ -13,7 +13,12 @@ import { coleccion, type ObtenerDb } from './base';
  * Es un dato derivado de la infraestructura; el dominio no lo ve.
  */
 type DocProducto = Doc<Producto> & { _busqueda: string };
-const EXTRAS = ['_busqueda'];
+/**
+ * `_lote_visibleTienda` / `_lote_visibleTV`: marca del último cambio masivo (para "Deshacer").
+ * Guardar el producto a mano lo reemplaza entero y borra la marca: así deshacer nunca pisa
+ * un cambio que la dueña hizo después.
+ */
+const EXTRAS = ['_busqueda', '_lote_visibleTienda', '_lote_visibleTV'];
 
 function aDocProducto(p: Producto): DocProducto {
   return { ...aDoc(p), _busqueda: normalizarBusqueda([p.nombre, p.linea, p.codigo, p.descripcion, p.contenido].filter(Boolean).join(' ')) };
@@ -161,6 +166,17 @@ export function repositorioProductos(db: ObtenerDb): ProductoRepositorio {
     async ocultar(ids) {
       if (!ids.length) return 0;
       const r = await (await col()).updateMany({ _id: { $in: ids } }, { $set: { visibleTienda: false, visibleTV: false, actualizadoEn: new Date() } });
+      return r.modifiedCount;
+    },
+    async cambiarVisibilidadMasiva(f, campo, valor, lote) {
+      const q = { $and: [consulta(f), { [campo]: { $ne: valor } }] } as Filter<DocProducto>;
+      const r = await (await col()).updateMany(q, { $set: { [campo]: valor, [`_lote_${campo}`]: lote, actualizadoEn: new Date() } });
+      return r.modifiedCount;
+    },
+    async deshacerLoteVisibilidad(campo, valor, lote) {
+      const marca = `_lote_${campo}`;
+      const q = { [marca]: lote, [campo]: valor } as Filter<DocProducto>;
+      const r = await (await col()).updateMany(q, { $set: { [campo]: !valor, actualizadoEn: new Date() }, $unset: { [marca]: '' } });
       return r.modifiedCount;
     },
     async contarPorRevista(revistaId) { return (await col()).countDocuments({ revistaId }); },

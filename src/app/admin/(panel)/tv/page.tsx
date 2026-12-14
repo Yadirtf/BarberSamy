@@ -1,24 +1,34 @@
 import type { Metadata } from 'next';
 import { casos } from '@/servidor/contenedor';
 import { urlsPublicas } from '@/infrastructure/cloudinary/urls';
+import { Consejo } from '@/ui/admin/guia/Guia';
 import { AjustesTelevisor } from './AjustesTelevisor';
 
 export const metadata: Metadata = { title: 'Televisor' };
 
 export default async function Televisor() {
   const { d } = casos();
-  const [config, revistas] = await Promise.all([d.configuracion.obtener(), d.revistas.listar()]);
-  const productos = await Promise.all(revistas.map((r) => d.productos.listarPorRevista(r.id)));
+  const [config, revistas, totales, enTV] = await Promise.all([
+    d.configuracion.obtener(),
+    d.revistas.listar(),
+    d.productos.contarPor({}, 'revistaId'),
+    d.productos.contarPor({ soloVisiblesTV: true }, 'revistaId'),
+  ]);
+  // Solo se cargan los productos marcados para el TV (no todo el catálogo).
+  const productos = await Promise.all(revistas.map((r) => (enTV[r.id] ? d.productos.buscar({ revistaId: r.id, soloVisiblesTV: true }, 1, 2000, 'tv').then((x) => x.items) : [])));
   return (
-    <div className="pila" style={{ maxWidth: 900 }}>
-      <div className="fila entre">
-        <h1 style={{ margin: 0 }}>Televisor</h1>
+    <div className="pila" style={{ maxWidth: 980 }}>
+      <header className="encabezado-panel">
+        <div>
+          <h1>Televisor</h1>
+          <p className="bajada">Elige qué revistas salen en el TV del local, en qué orden y si se mezclan.</p>
+        </div>
         <div className="fila">
-          <a className="btn btn-chico" href="/tv" target="_blank" rel="noopener">Vista previa ↗</a>
+          <a className="btn btn-chico" href="/tv" target="_blank" rel="noopener">▶ Ver el TV ↗</a>
           <a className="btn btn-chico" href="/tv/diagnostico" target="_blank" rel="noopener">Diagnóstico ↗</a>
         </div>
-      </div>
-      <p className="suave">El TV muestra las revistas en este orden. Cada revista abre con su portada y sigue con sus productos marcados “Mostrar en el televisor”.</p>
+      </header>
+      <Consejo>Cada revista abre con su portada y sigue con sus productos marcados para el TV. Usa “Mostrar todos” para poner de una vez todos los productos de una revista. Los productos sin foto no salen en el TV.</Consejo>
       <AjustesTelevisor
         ajustes={config.tv}
         revistas={revistas.map((r, i) => ({
@@ -26,7 +36,8 @@ export default async function Televisor() {
           nombre: r.nombre,
           color: r.color,
           activa: r.activa,
-          productos: productos[i].filter((p) => p.visibleTV).map((p) => ({
+          total: totales[r.id] ?? 0,
+          productos: productos[i].map((p) => ({
             id: p.id,
             nombre: p.nombre,
             codigo: p.codigo,

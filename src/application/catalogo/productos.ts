@@ -1,7 +1,7 @@
 import { datosProductoSchema, type DatosProducto, type Producto } from '@/domain/catalogo/producto';
 import { esMediaValida, type Media } from '@/domain/media';
 import { conflicto, invalido, noEncontrado } from '@/domain/shared/errores';
-import type { Dependencias } from '../puertos';
+import type { CampoVisible, Dependencias, FiltroProductos } from '../puertos';
 import { validar } from '../validar';
 import { slugUnico } from './slugs';
 import { marcarCambioCatalogo } from './version';
@@ -107,6 +107,35 @@ export function casosProductos(d: D) {
   }
 
   /**
+   * Mostrar u ocultar de una vez todos los productos de un filtro (una revista, una categoría,
+   * una búsqueda o todo el catálogo). Reglas para que los botones masivos no se pisen:
+   * - cada cambio toca UN solo interruptor (tienda o TV), nunca los dos;
+   * - solo cuenta y marca los que de verdad cambian (los que ya estaban así no son del lote);
+   * - "Deshacer" devuelve solo los del lote que nadie volvió a tocar después.
+   */
+  async function visibilidadMasiva(filtro: FiltroProductos, campo: CampoVisible, valor: boolean): Promise<{ cambiados: number; lote: string }> {
+    if (campo !== 'visibleTienda' && campo !== 'visibleTV') throw invalido('Interruptor desconocido');
+    const lote = d.ids.nuevo();
+    const limpio: FiltroProductos = {
+      revistaId: filtro.revistaId || undefined,
+      categoriaIds: filtro.categoriaIds?.length ? filtro.categoriaIds : undefined,
+      disponibilidad: filtro.disponibilidad || undefined,
+      texto: filtro.texto?.trim() || undefined,
+    };
+    const cambiados = await d.productos.cambiarVisibilidadMasiva(limpio, campo, !!valor, lote);
+    if (cambiados) await marcarCambioCatalogo(d);
+    return { cambiados, lote };
+  }
+
+  async function deshacerVisibilidad(campo: CampoVisible, valor: boolean, lote: string): Promise<number> {
+    if (campo !== 'visibleTienda' && campo !== 'visibleTV') throw invalido('Interruptor desconocido');
+    if (!lote) throw invalido('No hay nada que deshacer');
+    const n = await d.productos.deshacerLoteVisibilidad(campo, !!valor, lote);
+    if (n) await marcarCambioCatalogo(d);
+    return n;
+  }
+
+  /**
    * Pone una foto como principal del producto identificado por revista + código (subida por
    * lotes o recorte desde el PDF). Si la foto ya estaba, solo la mueve al primer lugar.
    * Con `reemplazar`, la nueva toma el lugar de la principal anterior (que sale de la galería);
@@ -132,5 +161,5 @@ export function casosProductos(d: D) {
       .sort((a, b) => (a.pagina ?? 1e9) - (b.pagina ?? 1e9) || a.codigo.localeCompare(b.codigo, 'es', { numeric: true }));
   }
 
-  return { crear, actualizar, duplicar, eliminar, cambiarVisibilidad, ordenarTV, ocultar, agregarFotoPorCodigo, listarParaFotos };
+  return { crear, actualizar, duplicar, eliminar, cambiarVisibilidad, ordenarTV, ocultar, visibilidadMasiva, deshacerVisibilidad, agregarFotoPorCodigo, listarParaFotos };
 }
