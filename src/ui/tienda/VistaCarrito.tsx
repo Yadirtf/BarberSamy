@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ETIQUETA_DISPONIBILIDAD } from '@/domain/catalogo/producto';
-import { enlaceWhatsapp, mensajeCarrito } from '@/domain/pedidos/mensajeWhatsapp';
+import { enlaceWhatsapp, mensajeCarrito, numeroWhatsapp } from '@/domain/pedidos/mensajeWhatsapp';
 import { carrito, type ItemCarrito, type UltimoEnvio, useCarrito } from './carrito';
 
 type RevistaOpcion = { id: string; nombre: string; diasEntrega: number };
@@ -19,6 +19,7 @@ export function VistaCarrito({ revistas, entrega, whatsapp }: { revistas: Revist
   const [error, setError] = useState<string | null>(null);
   const [enviado, setEnviado] = useState<Enviado | null>(null);
   const [anterior, setAnterior] = useState<UltimoEnvio | null>(null);
+  const sinNumero = !numeroWhatsapp(whatsapp.numero);
   useEffect(() => { setAnterior(carrito.ultimoEnvio()); }, []);
 
   // Al abrir el carrito se verifica que los productos sigan activos (pudo cambiar la campaña).
@@ -66,12 +67,14 @@ export function VistaCarrito({ revistas, entrega, whatsapp }: { revistas: Revist
       nota: estado.nota,
       diasEntrega: porPedido.length ? diasMax || 5 : 0,
     });
-    const urlWhatsapp = whatsapp.numero ? enlaceWhatsapp(whatsapp.numero, mensaje) : null;
+    // Siempre se abre WhatsApp. Si la tienda no tiene número configurado, wa.me abre la
+    // app con el mensaje escrito y el cliente elige el chat de la tienda.
+    const urlWhatsapp = enlaceWhatsapp(whatsapp.numero, mensaje);
     setEnviado({ urlWhatsapp, mensaje });
     carrito.recordarEnvio({ items: estado.items, nota: estado.nota, mensaje, urlWhatsapp });
     carrito.vaciar();
     window.scrollTo(0, 0);
-    if (urlWhatsapp) window.location.href = urlWhatsapp;
+    abrirWhatsapp(urlWhatsapp);
   }
 
   async function copiar(texto: string) {
@@ -82,15 +85,11 @@ export function VistaCarrito({ revistas, entrega, whatsapp }: { revistas: Revist
     return (
       <div className="seccion pila" style={{ maxWidth: 560 }}>
         <h1>Tu pedido está listo</h1>
-        {enviado.urlWhatsapp ? (
-          <>
-            <p>Abrimos WhatsApp con tu pedido. <b>Solo falta que presiones enviar.</b> Te respondemos por ahí con el precio y la entrega.</p>
-            <a className="btn btn-wa btn-bloque" href={enviado.urlWhatsapp}>¿No se abrió? Abrir WhatsApp</a>
-          </>
-        ) : (
-          <p className="aviso">Copia este mensaje y envíalo a la tienda por WhatsApp:</p>
-        )}
-        <details open={!enviado.urlWhatsapp}>
+        {sinNumero
+          ? <p>Abrimos WhatsApp con tu pedido escrito. <b>Elige el chat de la tienda y presiona enviar.</b></p>
+          : <p>Abrimos WhatsApp con tu pedido. <b>Solo falta que presiones enviar.</b> Te respondemos por ahí con el precio y la entrega.</p>}
+        {enviado.urlWhatsapp && <a className="btn btn-wa btn-bloque" href={enviado.urlWhatsapp}>¿No se abrió? Abrir WhatsApp</a>}
+        <details>
           <summary className="suave pequeno">Ver el mensaje</summary>
           <pre className="tarjeta" style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>{enviado.mensaje}</pre>
           <button type="button" className="btn btn-chico" onClick={() => copiar(enviado.mensaje)}>{copiado ? 'Copiado ✓' : 'Copiar mensaje'}</button>
@@ -257,4 +256,22 @@ function PorCodigo({ revistas }: { revistas: RevistaOpcion[] }) {
       )}
     </section>
   );
+}
+
+/**
+ * Abre el chat con el pedido ya escrito. En el celular se navega directo a wa.me, que
+ * abre la app de WhatsApp. En el computador se abre en otra ventana (WhatsApp Web o la app
+ * de escritorio) para que la tienda quede abierta; si el navegador bloquea la ventana, se
+ * navega en la misma.
+ */
+function abrirWhatsapp(url: string) {
+  const ua = navigator.userAgent;
+  const celular = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (!celular) {
+    // Sin 'noopener' en las opciones: con él window.open siempre devuelve null y no se
+    // sabría si la ventana se abrió. Se corta el vínculo a mano.
+    const ventana = window.open(url, '_blank');
+    if (ventana) { ventana.opener = null; return; }
+  }
+  window.location.href = url;
 }

@@ -23,8 +23,28 @@ export function mensajePedido(pedido: Pick<Pedido, 'numero' | 'items' | 'cliente
   return lineas.join('\n');
 }
 
-export function enlaceWhatsapp(numero: string, mensaje: string): string {
-  return `https://wa.me/${soloDigitos(numero)}?text=${encodeURIComponent(mensaje)}`;
+/**
+ * Número listo para wa.me: solo dígitos y con indicativo de país. Si la dueña lo guardó
+ * como celular colombiano sin indicativo (10 dígitos que empiezan por 3), se le agrega 57:
+ * sin indicativo WhatsApp abre un chat con "este número no está en WhatsApp".
+ * Devuelve '' si no hay un número usable.
+ */
+export function numeroWhatsapp(numero: string | null | undefined): string {
+  let d = soloDigitos(numero ?? '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.length === 10 && d.startsWith('3')) d = `57${d}`;
+  // Cualquier otro número con 8 a 15 dígitos se deja tal cual: mejor intentar abrir el
+  // chat que dejar al cliente sin WhatsApp.
+  return d.length >= 8 && d.length <= 15 ? d : '';
+}
+
+/**
+ * Enlace que abre el chat con ese número (app en el celular, WhatsApp Web/escritorio en PC).
+ * Sin número usable abre WhatsApp con el mensaje escrito para que el cliente elija el chat.
+ */
+export function enlaceWhatsapp(numero: string, mensaje?: string): string {
+  const base = `https://wa.me/${numeroWhatsapp(numero)}`;
+  return mensaje ? `${base}?text=${encodeURIComponent(mensaje)}` : base;
 }
 
 /** Línea del carrito tal como se escribe en el mensaje de WhatsApp. */

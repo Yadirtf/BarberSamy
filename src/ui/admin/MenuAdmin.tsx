@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 
 const ENLACES = [
   { href: '/admin', texto: 'Inicio', exacto: true },
-  { href: '/admin/pedidos', texto: 'Pedidos' },
   { href: '/admin/productos', texto: 'Productos' },
   { href: '/admin/revistas', texto: 'Revistas' },
   { href: '/admin/categorias', texto: 'Categorías' },
@@ -13,6 +12,7 @@ const ENLACES = [
   { href: '/admin/importar', texto: 'Importar / exportar' },
   { href: '/admin/tv', texto: 'Televisor' },
   { href: '/admin/configuracion', texto: 'Configuración' },
+  { href: '/admin/pedidos', texto: 'Pedidos anteriores' },
 ];
 
 export function MenuAdmin() {

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { tiendaCache } from '@/servidor/cache';
 import { BotonCarrito } from '@/ui/tienda/BotonCarrito';
 import { Buscador } from '@/ui/tienda/Buscador';
+import { enlaceWhatsapp } from '@/domain/pedidos/mensajeWhatsapp';
 
 /**
  * Las páginas de la tienda se arman en cada visita, pero los datos salen de la caché
@@ -66,7 +67,7 @@ export default async function LayoutTienda({ children }: { children: React.React
               <li>Te confirmamos precio y entrega.</li>
             </ol>
             {config.whatsapp && (
-              <a className="btn btn-wa btn-chico" href={`https://wa.me/${config.whatsapp}`} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>
+              <a className="btn btn-wa btn-chico" href={enlaceWhatsapp(config.whatsapp)} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>
             )}
           </div>
         </div>
