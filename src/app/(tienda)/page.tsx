@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { elegirSegun, semillaDelDia } from '@/domain/catalogo/recomendacion';
 import { urlsPublicas } from '@/infrastructure/cloudinary/urls';
 import { tiendaCache } from '@/servidor/cache';
 import { TarjetaProducto } from '@/ui/tienda/TarjetaProducto';
@@ -13,7 +14,8 @@ export default async function Inicio() {
     tiendaCache.buscar({}),
   ]);
   const raices = categorias.filter((c) => !c.padreId);
-  // Una foto por categoría para sus mosaicos (los destacados ya traen primero los que tienen foto).
+  // Una foto por categoría para sus mosaicos: se elige entre los destacados con foto y cambia cada día.
+  const dia = semillaDelDia(new Date());
   const portadas = await Promise.all(raices.map((c) => tiendaCache.buscar({ categoria: c.slug })));
   const conFoto = destacados.items.filter((p) => p.imagenes.length);
   const collage = conFoto.slice(0, 4).map((p) => ({ slug: p.slug, nombre: p.nombre, img: urlsPublicas.imagen(p.imagenes[0], 600)! }));
@@ -74,7 +76,7 @@ export default async function Inicio() {
           </header>
           <div className="mosaico-categorias">
             {raices.map((c, i) => {
-              const foto = portadas[i].items.find((p) => p.imagenes.length);
+              const foto = elegirSegun(portadas[i].items.filter((p) => p.imagenes.length), `${dia}:${c.slug}`);
               const img = foto ? urlsPublicas.imagen(foto.imagenes[0], 500) : null;
               if (!portadas[i].total) return null;
               return (

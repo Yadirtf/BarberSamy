@@ -78,13 +78,13 @@ export function repositorioProductos(db: ObtenerDb): ProductoRepositorio {
   const lista = (docs: DocProducto[]) => docs.map((d) => deDocProducto(d)!);
 
   return {
-    async buscar(f, pagina, porPagina, orden = 'recientes') {
+    async buscar(f, pagina, porPagina, orden = 'recientes', semilla = '') {
       const q = consulta(f);
       const c = await col();
       const saltar = (pagina - 1) * porPagina;
       const items =
         orden === 'destacados'
-          ? c.aggregate<DocProducto>([{ $match: q }, ...etapasDestacados(0, ''), { $skip: saltar }, { $limit: porPagina }, SIN_EXTRAS], { allowDiskUse: true }).toArray()
+          ? c.aggregate<DocProducto>([{ $match: q }, ...etapasDestacados(0, semilla), { $skip: saltar }, { $limit: porPagina }, SIN_EXTRAS], { allowDiskUse: true }).toArray()
           : c.find(q, { projection: { _busqueda: 0 } }).sort(ORDENES[orden]).skip(saltar).limit(porPagina).toArray();
       const [docs, total] = await Promise.all([items, c.countDocuments(q)]);
       return { items: lista(docs as DocProducto[]), total, pagina, porPagina };

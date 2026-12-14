@@ -72,3 +72,21 @@ describe('recomendaciones de la ficha', () => {
     expect(f.disponibilidad).toEqual({ pedido: 3, vitrina: 1, agotado: 1 });
   });
 });
+
+describe('rotación diaria', () => {
+  it('la semilla cambia a la medianoche de Colombia', async () => {
+    const { semillaDelDia } = await import('@/domain/catalogo/recomendacion');
+    expect(semillaDelDia(new Date('2026-12-14T04:59:00Z'))).toBe('2026-12-13');
+    expect(semillaDelDia(new Date('2026-12-14T05:00:00Z'))).toBe('2026-12-14');
+  });
+
+  it('los destacados se mezclan distinto según el día', async () => {
+    const d = dependenciasEnMemoria();
+    const r = await casosRevistas(d).crear({ nombre: 'Yanbal', color: '#aa2233' });
+    const p = casosProductos(d);
+    for (let i = 0; i < 30; i++) await p.crear({ revistaId: r.id, codigo: `C${i}`, nombre: `Producto ${i}` });
+    const orden = async (dia: string) => (await d.productos.buscar({}, 1, 30, 'destacados', dia)).items.map((x) => x.codigo).join();
+    expect(await orden('2026-12-14')).toBe(await orden('2026-12-14'));
+    expect(await orden('2026-12-14')).not.toBe(await orden('2026-12-15'));
+  });
+});

@@ -1,10 +1,10 @@
 import type { Categoria } from '@/domain/catalogo/categoria';
 import type { Disponibilidad, Producto } from '@/domain/catalogo/producto';
-import { baseRecomendacion } from '@/domain/catalogo/recomendacion';
+import { baseRecomendacion, semillaDelDia } from '@/domain/catalogo/recomendacion';
 import type { Revista } from '@/domain/catalogo/revista';
 import type { Dependencias, FiltroProductos, Pagina } from '../puertos';
 
-type D = Pick<Dependencias, 'productos' | 'revistas' | 'categorias' | 'campanas'>;
+type D = Pick<Dependencias, 'productos' | 'revistas' | 'categorias' | 'campanas' | 'reloj'>;
 
 export const POR_PAGINA_TIENDA = 24;
 export const POR_PAGINA_RECOMENDADOS = 12;
@@ -66,7 +66,8 @@ export function consultasTienda(d: D) {
     const { valido, filtro, revista, categoria } = await resolver(f);
     const pagina = Math.max(1, Math.floor(f.pagina ?? 1));
     if (!valido) return { items: [], total: 0, pagina, porPagina: POR_PAGINA_TIENDA, revista, categoria };
-    const res = await d.productos.buscar(filtro, pagina, POR_PAGINA_TIENDA, f.orden ?? 'destacados');
+    // Los destacados se mezclan distinto cada día para que la vitrina no muestre siempre lo mismo.
+    const res = await d.productos.buscar(filtro, pagina, POR_PAGINA_TIENDA, f.orden ?? 'destacados', semillaDelDia(d.reloj.ahora()));
     return { ...res, revista, categoria };
   }
 
