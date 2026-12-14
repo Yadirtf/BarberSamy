@@ -1,3 +1,4 @@
+import { numeroWhatsapp } from './pedidos/mensajeWhatsapp';
 import { z } from 'zod';
 
 /** Modo de animación del televisor. "auto" mide los cuadros por segundo y baja a liviano si hace falta. */
@@ -56,8 +57,12 @@ export const datosConfiguracionSchema = z.object({
   whatsapp: z
     .string()
     .trim()
-    .transform((v) => v.replace(/[^0-9]/g, ''))
-    .refine((v) => v === '' || (v.length >= 10 && v.length <= 15), 'Número con indicativo, ej. 573001234567'),
+    .transform((v, ctx) => {
+      if (!/[0-9]/.test(v)) return '';
+      const n = numeroWhatsapp(v);
+      if (!n) ctx.addIssue({ code: 'custom', message: 'Número con indicativo, ej. 573001234567 (o el celular de 10 dígitos)' });
+      return n;
+    }),
   encabezadoPedido: z.string().trim().max(200).default(''),
   mensajeMarcaTV: z.string().trim().max(300).default(''),
   infoEntrega: z.string().trim().max(200).default(''),

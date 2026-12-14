@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import type { FiltroTienda } from '@/application/catalogo/consultas';
 import { casos } from './contenedor';
+import { numeroWhatsapp } from '@/domain/pedidos/mensajeWhatsapp';
 
 /**
  * Consultas de la tienda guardadas en la caché de Next (en Cloudflare vive en KV).
@@ -47,7 +48,7 @@ const c = {
   categorias: unstable_cache(async (_v: string) => casos().d.categorias.listar(), ['tienda-categorias'], opciones),
   configuracion: unstable_cache(async (_v: string) => {
     const x = await casos().d.configuracion.obtener();
-    return { negocio: x.negocio, eslogan: x.eslogan, whatsapp: x.whatsapp, encabezadoPedido: x.encabezadoPedido, infoEntrega: x.infoEntrega, mediosPago: x.mediosPago };
+    return { negocio: x.negocio, eslogan: x.eslogan, whatsapp: numeroWhatsapp(x.whatsapp), encabezadoPedido: x.encabezadoPedido, infoEntrega: x.infoEntrega, mediosPago: x.mediosPago };
   }, ['tienda-config'], opciones),
   buscar: unstable_cache(async (f: FiltroTienda, _v: string) => casos().tienda.buscar(f), ['tienda-buscar'], opciones),
   producto: unstable_cache(async (slug: string, _v: string) => casos().tienda.producto(slug), ['tienda-producto'], opciones),

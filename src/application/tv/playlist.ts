@@ -1,6 +1,7 @@
 import type { PlaylistTV, ProductoTV, RevistaTV } from '@/domain/tv/playlist';
 import type { Dependencias } from '../puertos';
 import { CONTADOR_CATALOGO } from '../catalogo/version';
+import { numeroWhatsapp } from '@/domain/pedidos/mensajeWhatsapp';
 
 type D = Pick<Dependencias, 'revistas' | 'productos' | 'categorias' | 'campanas' | 'configuracion' | 'contadores' | 'urls'>;
 
@@ -71,7 +72,7 @@ export function casosTV(d: D) {
         negocio: config.negocio,
         eslogan: config.eslogan,
         mensajeMarca: config.mensajeMarcaTV,
-        whatsapp: config.whatsapp,
+        whatsapp: numeroWhatsapp(config.whatsapp),
         urlTienda,
         segundosPorProducto: config.tv.segundosPorProducto,
         segundosPortada: config.tv.segundosPortada,
