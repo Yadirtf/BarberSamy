@@ -121,6 +121,7 @@ export function casosProductos(d: D) {
       categoriaIds: filtro.categoriaIds?.length ? filtro.categoriaIds : undefined,
       disponibilidad: filtro.disponibilidad || undefined,
       texto: filtro.texto?.trim() || undefined,
+      foto: filtro.foto === 'con' || filtro.foto === 'sin' ? filtro.foto : undefined,
     };
     const cambiados = await d.productos.cambiarVisibilidadMasiva(limpio, campo, !!valor, lote);
     if (cambiados) await marcarCambioCatalogo(d);

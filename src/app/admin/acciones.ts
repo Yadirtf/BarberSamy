@@ -118,7 +118,7 @@ export async function accionVisibilidad(fd: FormData) {
 }
 
 // ---------- Mostrar / ocultar en bloque ----------
-export type FiltroMasivo = { revistaId?: string; categoria?: string; disponibilidad?: string; texto?: string };
+export type FiltroMasivo = { revistaId?: string; categoria?: string; disponibilidad?: string; texto?: string; foto?: string };
 export type ResultadoMasivo = { ok: true; cambiados: number; lote: string } | { ok: false; mensaje: string };
 
 /**
@@ -135,7 +135,7 @@ export async function accionVisibilidadMasiva(filtro: FiltroMasivo, campo: 'visi
       categoriaIds = [filtro.categoria, ...categorias.filter((x) => x.padreId === filtro.categoria).map((x) => x.id)];
     }
     const disp = DISPONIBILIDADES.includes(filtro.disponibilidad as Disponibilidad) ? (filtro.disponibilidad as Disponibilidad) : undefined;
-    const r = await c.productos.visibilidadMasiva({ revistaId: filtro.revistaId, categoriaIds, disponibilidad: disp, texto: filtro.texto }, campo, valor);
+    const r = await c.productos.visibilidadMasiva({ revistaId: filtro.revistaId, categoriaIds, disponibilidad: disp, texto: filtro.texto, foto: filtro.foto === 'con' || filtro.foto === 'sin' ? filtro.foto : undefined }, campo, valor);
     if (r.cambiados) await invalidarCatalogo();
     revalidatePath('/admin/productos');
     revalidatePath('/admin/tv');

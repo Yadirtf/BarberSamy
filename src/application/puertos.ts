@@ -56,6 +56,8 @@ export interface FiltroProductos {
   texto?: string;
   soloVisiblesTienda?: boolean;
   soloVisiblesTV?: boolean;
+  /** 'sin': productos sin ninguna foto cargada (los videos no cuentan); 'con': con al menos una. */
+  foto?: 'con' | 'sin';
   /** Excluir productos de revistas desactivadas. */
   revistaIdsActivas?: string[];
 }

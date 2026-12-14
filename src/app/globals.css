@@ -813,3 +813,10 @@ video.video-preparacion { width: 100%; border-radius: var(--radio); background: 
 .acceso-logo { width: 72px; height: auto; margin-bottom: 10px; }
 .acceso-tarjeta h1 { margin: 0 0 6px; }
 @media (max-width: 759px) { .guia-boton { min-height: 46px; padding: 6px 14px 6px 6px; font-size: .9rem; } .guia-boton span { width: 32px; height: 32px; } }
+
+/* Productos: botón "Sin foto" y miniatura vacía */
+.btn-sin-foto { background: var(--acento-suave); border-color: transparent; color: var(--acento-texto); gap: 8px; }
+.btn-sin-foto:hover { background: var(--acento); border-color: var(--acento); color: #fff; }
+.btn-sin-foto.activo { background: var(--acento); border-color: var(--acento); color: #fff; }
+.cuenta-sin-foto { background: rgba(255, 255, 255, .75); color: var(--acento-texto); border-radius: 999px; padding: 1px 8px; font-size: .8rem; font-weight: 800; }
+.mini-foto-vacia { display: inline-grid; place-items: center; font-size: 1.1rem; opacity: .55; background: var(--superficie-2); }

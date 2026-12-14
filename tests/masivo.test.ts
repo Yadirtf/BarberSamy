@@ -68,6 +68,20 @@ describe('mostrar / ocultar en bloque', () => {
     await productos.deshacerVisibilidad('visibleTV', true, tv.lote);
     expect(ver(d, a1.id).visibleTV).toBe(false);
   });
+
+  it('filtra por "sin foto" / "con foto" y el cambio en bloque respeta ese filtro', async () => {
+    const { avon, a1, a2, a3, y1, productos } = await preparar(d);
+    await productos.agregarFotoPorCodigo(avon.id, 'A1', { proveedor: 'url', ref: 'https://x/a1.jpg', tipo: 'imagen' });
+    // Un video no cuenta como foto
+    d._t.productos.set(a2.id, { ...ver(d, a2.id), imagenes: [{ proveedor: 'url', ref: 'https://x/a2.mp4', tipo: 'video' }] });
+    const sin = await d.productos.buscar({ foto: 'sin' }, 1, 50);
+    expect(sin.items.map((p) => p.codigo).sort()).toEqual(['A2', 'A3', 'Y1']);
+    const con = await d.productos.buscar({ revistaId: avon.id, foto: 'con' }, 1, 50);
+    expect(con.items.map((p) => p.codigo)).toEqual(['A1']);
+    const r = await productos.visibilidadMasiva({ revistaId: avon.id, foto: 'sin' }, 'visibleTienda', false);
+    expect(r.cambiados).toBe(2);
+    expect([a1, a2, a3, y1].map((p) => ver(d, p.id).visibleTienda)).toEqual([true, false, false, true]);
+  });
 });
 
 describe('mezcla del televisor', () => {
