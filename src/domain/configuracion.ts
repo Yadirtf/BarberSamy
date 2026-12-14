@@ -60,7 +60,7 @@ export const datosConfiguracionSchema = z.object({
     .transform((v, ctx) => {
       if (!/[0-9]/.test(v)) return '';
       const n = numeroWhatsapp(v);
-      if (!n) ctx.addIssue({ code: 'custom', message: 'Número con indicativo, ej. 573001234567 (o el celular de 10 dígitos)' });
+      if (!n) ctx.addIssue({ code: 'custom', message: 'Número incompleto: escribe el celular con indicativo, ej. 573001234567' });
       return n;
     }),
   encabezadoPedido: z.string().trim().max(200).default(''),
